@@ -49,3 +49,9 @@ export function legacyIssueRouter(
 
   return outcome;
 }
+
+// Intentional SonarQube demo: triggers typescript:S905.
+// The comparison result is ignored and has no side effect.
+export function demonstrateS905(cool: string): void {
+  cool == "TypeScript";
+}
