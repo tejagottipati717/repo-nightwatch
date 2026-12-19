@@ -1,0 +1,16 @@
+.omega/*
+!.omega/first-run.json
+!.omega/first-run-evidence.json
+!.omega/framework/
+node_modules/
+dist/
+.env
+
+# Local setup records
+.omega/first-run.json
+.omega/first-run-evidence.json
+
+# Environment secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,43 @@
+{
+  "agents": [
+    "../agents/repo-nightwatch.json"
+  ],
+  "candidates": [
+    {
+      "agents": [
+        "../agents/repo-nightwatch.json"
+      ],
+      "description": "Baseline candidate generated from a code-first Omega workflow.",
+      "id": "repo-nightwatch-workflow-baseline",
+      "metadata": {
+        "omega": {
+          "framework": {
+            "bundleId": "repo-nightwatch-framework",
+            "role": "baseline",
+            "workflowId": "repo-nightwatch-workflow"
+          }
+        }
+      },
+      "workflow": "../workflows/repo-nightwatch-workflow.json"
+    }
+  ],
+  "constraints": {
+    "maxFailedSuites": 0,
+    "minImprovement": 0,
+    "minScore": 1,
+    "requireAllPassed": true
+  },
+  "id": "repo-nightwatch-framework-repo-nightwatch-workflow-workflow-optimization",
+  "metadata": {
+    "omega": {
+      "framework": {
+        "bundleId": "repo-nightwatch-framework",
+        "optimizer": "workflow",
+        "workflowId": "repo-nightwatch-workflow"
+      }
+    }
+  },
+  "workflowEvalSuites": [
+    "../workflow-evals/repo-nightwatch-framework-repo-nightwatch-workflow-workflow-eval.json"
+  ]
+}
