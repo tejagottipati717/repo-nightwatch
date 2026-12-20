@@ -6,7 +6,7 @@ function asText(value: unknown): string | null {
   return null;
 }
 
-function priorityScore(issue: Record<string, unknown>): number {
+function severityWeight(value: string | null): number {
   const weights: Record<string, number> = {
     BLOCKER: 5,
     CRITICAL: 5,
@@ -18,27 +18,43 @@ function priorityScore(issue: Record<string, unknown>): number {
     INFO: 1
   };
 
-  const candidates = [
-    asText(issue.impactSeverity),
-    asText(issue.severity)
-  ].filter((value): value is string => value !== null);
+  return value ? weights[value.toUpperCase()] ?? 0 : 0;
+}
 
-  if (Array.isArray(issue.impacts)) {
-    for (const impact of issue.impacts) {
-      if (impact && typeof impact === "object") {
-        const severity = asText(
-          (impact as Record<string, unknown>).severity
-        );
-        if (severity) candidates.push(severity);
-      }
-    }
+// Prefer current SonarQube software-quality impacts.
+// Use legacy severity only when no impact data is available.
+export function priorityScore(issue: Record<string, unknown>): number {
+  if (
+    Array.isArray(issue.impacts) &&
+    issue.impacts.some(
+      (impact) =>
+        impact !== null &&
+        typeof impact === "object" &&
+        !Array.isArray(impact)
+    )
+  ) {
+    return Math.max(
+      0,
+      ...issue.impacts
+        .filter(
+          (impact): impact is Record<string, unknown> =>
+            impact !== null &&
+            typeof impact === "object" &&
+            !Array.isArray(impact)
+        )
+        .map((impact) => severityWeight(asText(impact.severity)))
+    );
   }
 
-  return candidates.reduce(
-    (highest, value) =>
-      Math.max(highest, weights[value.toUpperCase()] ?? 0),
-    0
-  );
+  return severityWeight(asText(issue.severity));
+}
+
+export function priorityLabel(score: number): string {
+  if (score >= 5) return "Critical";
+  if (score >= 4) return "High";
+  if (score >= 3) return "Medium";
+  if (score >= 2) return "Low";
+  return "Informational";
 }
 
 function requestSonarJson(
@@ -144,26 +160,56 @@ export async function fetchSonarQubeIssues(requested: unknown = 25) {
     ? payload.issues as Record<string, unknown>[]
     : [];
 
-  const issues = rawIssues.map((issue) => ({
-    key: asText(issue.key),
-    priorityScore: priorityScore(issue),
-    severity: asText(issue.severity),
-    impactSeverity: asText(issue.impactSeverity),
-    type: asText(issue.type),
-    rule: asText(issue.rule),
-    message: (asText(issue.message) ?? "").slice(0, 300),
-    file: asText(issue.component),
-    line: typeof issue.line === "number" ? issue.line : null,
-    status: asText(issue.status),
-    effort: asText(issue.effort),
-    debt: asText(issue.debt),
-    createdAt: asText(issue.creationDate),
-    tags: Array.isArray(issue.tags)
-      ? issue.tags.filter(
-          (tag): tag is string => typeof tag === "string"
-        )
-      : []
-  })).sort((a, b) => b.priorityScore - a.priorityScore);
+  const issues = rawIssues.map((issue) => {
+    const impacts = Array.isArray(issue.impacts)
+      ? issue.impacts
+          .filter(
+            (impact): impact is Record<string, unknown> =>
+              impact !== null &&
+              typeof impact === "object" &&
+              !Array.isArray(impact)
+          )
+          .map((impact) => ({
+            softwareQuality: asText(impact.softwareQuality),
+            severity: asText(impact.severity)
+          }))
+      : [];
+
+    const primaryImpact = [...impacts].sort(
+      (a, b) => severityWeight(b.severity) - severityWeight(a.severity)
+    )[0] ?? null;
+
+    const score = priorityScore(issue);
+
+    return {
+      key: asText(issue.key),
+      priorityScore: score,
+      priorityLabel: priorityLabel(score),
+
+      // Legacy SonarQube fields, retained for reference.
+      type: asText(issue.type),
+      legacySeverity: asText(issue.severity),
+
+      // Current software-quality classification.
+      softwareQuality: primaryImpact?.softwareQuality ?? null,
+      impactSeverity: primaryImpact?.severity ?? null,
+      impacts,
+
+      rule: asText(issue.rule),
+      message: (asText(issue.message) ?? "").slice(0, 300),
+      file: asText(issue.component)?.replace(`${projectKey}:`, "") ?? null,
+      line: typeof issue.line === "number" ? issue.line : null,
+      status: asText(issue.status),
+      effort: asText(issue.effort),
+      debt: asText(issue.debt),
+      createdAt: asText(issue.creationDate),
+      tags: Array.isArray(issue.tags)
+        ? issue.tags.filter(
+            (tag): tag is string => typeof tag === "string"
+          )
+        : []
+    };
+  }).sort((a, b) => b.priorityScore - a.priorityScore);
 
   const totalIssues =
     typeof payload.total === "number"

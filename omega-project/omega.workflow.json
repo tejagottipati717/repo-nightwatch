@@ -104,17 +104,13 @@
               "signals": [
                 "terminal"
               ],
-              "tools": [
-                "sonarqube_get_issues"
-              ],
+              "tools": [],
               "skills": [
                 "repo-inspection",
                 "test-driven-debugging"
               ],
               "handoffs": [],
-              "recommendedTools": [
-                "sonarqube_get_issues"
-              ],
+              "recommendedTools": [],
               "recommendedSkills": [
                 "repo-inspection",
                 "test-driven-debugging"
@@ -135,9 +131,7 @@
             "omegaSchemaVersion": "2026-05-25",
             "omegaSchemaArtifactKind": "agent_spec"
           },
-          "tools": [
-            "sonarqube_get_issues"
-          ],
+          "tools": [],
           "skills": [
             "repo-inspection",
             "test-driven-debugging"
